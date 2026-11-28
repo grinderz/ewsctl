@@ -5,22 +5,23 @@
     "requires-python moves by hand."
   ],
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)"
   ],
   "timezone": "Europe/Istanbul",
   "schedule": [
-    "before 9am on saturday"
+    "every weekend"
   ],
-  "dependencyDashboard": true,
   "prConcurrentLimit": 5,
-  "semanticCommitType": "chore",
+  "semanticCommits": "enabled",
   "baseBranchPatterns": [
     "master"
   ],
   "enabledManagers": [
     "pep621",
     "github-actions",
-    "pre-commit"
+    "pre-commit",
+    "custom.regex"
   ],
   "pre-commit": {
     "enabled": true
@@ -33,23 +34,37 @@
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
-      "before 9am on saturday"
+      "every weekend"
     ]
   },
   "packageRules": [
     {
-      "description": "chore for every update: config:recommended prefixes runtime deps with fix otherwise",
-      "matchPackageNames": [
-        "*"
+      "description": "pre-commit hooks in their own PR",
+      "matchManagers": [
+        "pre-commit"
       ],
-      "semanticCommitType": "chore"
+      "groupName": "pre-commit hooks"
     },
     {
-      "description": "requires-python is bumped by hand",
+      "description": "requires-python moves by hand",
       "matchDepTypes": [
         "requires-python"
       ],
       "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "pre-commit, run through uvx at the version of the Makefile",
+      "managerFilePatterns": [
+        "/^Makefile$/"
+      ],
+      "matchStrings": [
+        "PRE_COMMIT_VERSION \\?= (?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "pre-commit",
+      "datasourceTemplate": "pypi"
     }
   ]
 }
