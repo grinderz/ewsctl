@@ -28,3 +28,4 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RET"]
 [tool.mypy]
 files = ["ewsctl.py"]
 ignore_missing_imports = true
+check_untyped_defs = true
