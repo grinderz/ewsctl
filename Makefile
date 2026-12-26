@@ -20,6 +20,9 @@ lint: sync lint.pre-commit  ## ruff check + format check + mypy + pre-commit hoo
 lint.pre-commit:  ## pre-commit hooks: gitleaks, actionlint, renovate config, whitespace
 	$(PRE_COMMIT) run --all-files
 
+test:           ## exercise the CLI with an offline mailbox
+	uv run --frozen python -m unittest discover -s tests
+
 fmt: sync       ## autoformat + autofix
 	uv run ruff format .
 	uv run ruff check --fix .
@@ -27,4 +30,4 @@ fmt: sync       ## autoformat + autofix
 rules: sync     ## quick smoke test: list server rules
 	uv run python ewsctl.py rules list -v
 
-.PHONY: help install sync lint lint.pre-commit fmt rules
+.PHONY: help install sync lint lint.pre-commit test fmt rules

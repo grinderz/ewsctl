@@ -42,9 +42,17 @@ def load_account(name):
     if name not in accounts:
         die(f"unknown account '{name}' (have: {', '.join(accounts)})")
     acc = accounts[name]
-    password = subprocess.run(
-        acc["password_cmd"], shell=True, capture_output=True, text=True, check=True
-    ).stdout.splitlines()[0]
+    try:
+        result = subprocess.run(
+            acc["password_cmd"], shell=True, capture_output=True, text=True, check=True
+        )
+    except (subprocess.CalledProcessError, OSError, UnicodeDecodeError):
+        # The command and its diagnostics may contain credentials.
+        die(f"password_cmd failed for account '{name}'")
+    lines = result.stdout.splitlines()
+    if not lines or not lines[0]:
+        die(f"password_cmd returned no password for account '{name}'")
+    password = lines[0]
     config = Configuration(
         server=acc["server"],
         credentials=Credentials(acc.get("username", acc["email"]), password),
@@ -81,11 +89,14 @@ def find_rule(account, name):
     die(f"no rule named '{name}'")
 
 
-def find_folder(account, name):
-    for f in account.msg_folder_root.walk():
-        if f.name == name:
-            return f
-    die(f"no folder named '{name}' in the mailbox")
+def find_folder(account, name, *, unique=False):
+    matches = (f for f in account.msg_folder_root.walk() if f.name == name)
+    folder = next(matches, None)
+    if folder is None:
+        die(f"no folder named '{name}' in the mailbox")
+    if unique and next(matches, None) is not None:
+        die(f"multiple folders named '{name}' in the mailbox")
+    return folder
 
 
 def cmd_list(account, args):
@@ -169,9 +180,13 @@ def cmd_folders_add(account, args):
 
 
 def cmd_folders_rm(account, args):
-    f = find_folder(account, args.name)
-    if f.total_count:
+    f = find_folder(account, args.name, unique=True)
+    if f.total_count is None or f.child_folder_count is None:
+        die(f"item or subfolder count is unknown for folder '{args.name}'")
+    if f.total_count != 0:
         die(f"folder '{args.name}' still holds {f.total_count} items; empty it first")
+    if f.child_folder_count != 0:
+        die(f"folder '{args.name}' still contains subfolders")
     f.delete()
     print(f"deleted folder '{args.name}'")
 

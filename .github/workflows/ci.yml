@@ -17,10 +17,19 @@ jobs:
   # from uv.lock; go for the actionlint hook comes with the ubuntu runner
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: check lockfile before lint can update it
+        run: uv lock --check
 
       - name: lint
         run: make lint
+
+      - name: offline tests
+        run: make test
